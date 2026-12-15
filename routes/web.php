@@ -1,7 +1,23 @@
 <?php
 
 use App\Http\Controllers\BukuController;
+use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
+
+// rute sementara buat akun admin di server online
+Route::get('/buat-admin', function () {
+    Artisan::call('migrate', ['--force' => true]);
+    User::updateOrCreate(
+        ['username' => 'admin'],
+        [
+            'name' => 'Administrator Perpustakaan',
+            'password' => Hash::make('admin123'),
+        ]
+    );
+    return 'Akun admin berhasil dibuat! Silakan login di /login menggunakan admin / admin123';
+});
 
 // halaman publik
 Route::get('/', [BukuController::class, 'beranda'])->name('landing');
