@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Buku;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class BukuController extends Controller
@@ -88,6 +89,7 @@ class BukuController extends Controller
         $data = $request->except('_token');
 
         if ($request->hasFile('gambar')) {
+            DB::statement('ALTER TABLE bukus MODIFY gambar LONGTEXT NULL');
             $file = $request->file('gambar');
             $mime = $file->getMimeType();
             $base64 = base64_encode(file_get_contents($file->getRealPath()));
@@ -126,6 +128,7 @@ class BukuController extends Controller
         $data = $request->except(['_token', '_method']);
 
         if ($request->hasFile('gambar')) {
+            DB::statement('ALTER TABLE bukus MODIFY gambar LONGTEXT NULL');
             $file = $request->file('gambar');
             $mime = $file->getMimeType();
             $base64 = base64_encode(file_get_contents($file->getRealPath()));
