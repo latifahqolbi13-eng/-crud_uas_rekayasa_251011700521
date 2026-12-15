@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
-// Pembaca otomatis gambar di storage/app/public agar tampil di Wasmer
+// Pembaca otomatis gambar lama di storage/app/public
 Route::get('/storage/{path}', function ($path) {
     $filePath = storage_path('app/public/' . $path);
     if (!file_exists($filePath)) {
@@ -15,6 +15,12 @@ Route::get('/storage/{path}', function ($path) {
     }
     return response()->file($filePath);
 })->where('path', '.*');
+
+// Ubah kolom gambar menjadi LONGTEXT agar menampung gambar permanen (Base64)
+Route::get('/ubah-kolom-gambar', function () {
+    DB::statement('ALTER TABLE bukus MODIFY gambar LONGTEXT NULL');
+    return 'Berhasil! Kolom gambar sekarang siap menyimpan gambar secara permanen.';
+});
 
 Route::get('/buat-admin', function () {
     Artisan::call('migrate', ['--force' => true]);

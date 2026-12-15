@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Buku;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class BukuController extends Controller
@@ -89,7 +88,10 @@ class BukuController extends Controller
         $data = $request->except('_token');
 
         if ($request->hasFile('gambar')) {
-            $data['gambar'] = $request->file('gambar')->store('buku', 'public');
+            $file = $request->file('gambar');
+            $mime = $file->getMimeType();
+            $base64 = base64_encode(file_get_contents($file->getRealPath()));
+            $data['gambar'] = 'data:' . $mime . ';base64,' . $base64;
         }
 
         Buku::create($data);
@@ -124,10 +126,10 @@ class BukuController extends Controller
         $data = $request->except(['_token', '_method']);
 
         if ($request->hasFile('gambar')) {
-            if ($buku->gambar) {
-                Storage::disk('public')->delete($buku->gambar);
-            }
-            $data['gambar'] = $request->file('gambar')->store('buku', 'public');
+            $file = $request->file('gambar');
+            $mime = $file->getMimeType();
+            $base64 = base64_encode(file_get_contents($file->getRealPath()));
+            $data['gambar'] = 'data:' . $mime . ';base64,' . $base64;
         }
 
         $buku->update($data);
@@ -138,10 +140,6 @@ class BukuController extends Controller
     public function destroy($id)
     {
         $buku = Buku::findOrFail($id);
-
-        if ($buku->gambar) {
-            Storage::disk('public')->delete($buku->gambar);
-        }
         $buku->delete();
 
         return redirect()->route('buku.index')->with('success', 'Data buku berhasil dihapus!');
