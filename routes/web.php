@@ -6,16 +6,14 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 
-// rute sementara buat akun admin di server online
 Route::get('/buat-admin', function () {
     Artisan::call('migrate', ['--force' => true]);
-    User::updateOrCreate(
-        ['username' => 'admin'],
-        [
-            'name' => 'Administrator Perpustakaan',
-            'password' => Hash::make('admin123'),
-        ]
-    );
+    $user = User::where('username', 'admin')->first() ?? new User();
+    $user->name = 'Administrator Perpustakaan';
+    $user->username = 'admin';
+    $user->password = Hash::make('admin123');
+    $user->save();
+
     return 'Akun admin berhasil dibuat! Silakan login di /login menggunakan admin / admin123';
 });
 
