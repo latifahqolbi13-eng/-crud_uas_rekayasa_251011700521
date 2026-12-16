@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Buku;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class BukuController extends Controller
@@ -79,7 +79,7 @@ class BukuController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'gambar' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+            'gambar' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
             'judul_buku' => 'required',
             'penulis' => 'required',
             'penerbit' => 'required',
@@ -89,11 +89,7 @@ class BukuController extends Controller
         $data = $request->except('_token');
 
         if ($request->hasFile('gambar')) {
-            DB::statement('ALTER TABLE bukus MODIFY gambar LONGTEXT NULL');
-            $file = $request->file('gambar');
-            $mime = $file->getMimeType();
-            $base64 = base64_encode(file_get_contents($file->getRealPath()));
-            $data['gambar'] = 'data:' . $mime . ';base64,' . $base64;
+            $data['gambar'] = $request->file('gambar')->store('buku', 'public');
         }
 
         Buku::create($data);
@@ -118,7 +114,7 @@ class BukuController extends Controller
         $buku = Buku::findOrFail($id);
 
         $request->validate([
-            'gambar' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'gambar' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
             'judul_buku' => 'required',
             'penulis' => 'required',
             'penerbit' => 'required',
@@ -128,11 +124,10 @@ class BukuController extends Controller
         $data = $request->except(['_token', '_method']);
 
         if ($request->hasFile('gambar')) {
-            DB::statement('ALTER TABLE bukus MODIFY gambar LONGTEXT NULL');
-            $file = $request->file('gambar');
-            $mime = $file->getMimeType();
-            $base64 = base64_encode(file_get_contents($file->getRealPath()));
-            $data['gambar'] = 'data:' . $mime . ';base64,' . $base64;
+            if ($buku->gambar && Storage::disk('public')->exists($buku->gambar)) {
+                Storage::disk('public')->delete($buku->gambar);
+            }
+            $data['gambar'] = $request->file('gambar')->store('buku', 'public');
         }
 
         $buku->update($data);
@@ -143,6 +138,10 @@ class BukuController extends Controller
     public function destroy($id)
     {
         $buku = Buku::findOrFail($id);
+
+        if ($buku->gambar && Storage::disk('public')->exists($buku->gambar)) {
+            Storage::disk('public')->delete($buku->gambar);
+        }
         $buku->delete();
 
         return redirect()->route('buku.index')->with('success', 'Data buku berhasil dihapus!');
